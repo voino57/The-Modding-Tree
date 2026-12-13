@@ -111,20 +111,22 @@ addLayer("b", {
         return player.p.points 
     },
     requires() {
-        if (hasUpgrade("s", 12))
-            if (hasUpgrade("p", 12))
-                return new Decimal(10).add(
+        let y = new Decimal(1)
+
+    if (hasUpgrade("s", 13)) {
+         y = new Decimal(player.c.points);
+    }
+
+    let x = new Decimal(10).add(
         hasMilestone("b", 2)
             ? player.b.points.div(10).floor()
             : 0
-                )
-            else
-                return new Decimal(1.89e308)
-        return new Decimal(10).add(
-        hasMilestone("b", 2)
-            ? player.b.points.div(10).floor()
-            : 0
-                )    
+    );
+
+    if (hasUpgrade("s", 12) && !hasUpgrade("p", 12))
+        return new Decimal("1.89e308");
+
+    return x.add(y.max(1).log(2).floor());
 },
     type: "normal",
     exponent: 0.5,
@@ -261,7 +263,27 @@ addLayer("s", {
         },
         cost: new Decimal(1),
     },
+
+13: {
+        title() {
+            if (hasUpgrade("s", 13))
+                return "сопли"
+            else 
+                return "?????"
+        },
+        description() {
+            if (hasUpgrade("s", 13))
+                return "И вы думаете : (как я могу ещё усложнить начальный этап c помощью соплей?)"
+            else
+                return "? ?? ??????? ? ???? ? ???? ??? ????????? ????????? ???? ? ??????? ????????"
+        },
+        cost: new Decimal(1),
+        onPurchase() {
+            player.c.unlocked = true
+        },
+    },
 },
+
     gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
         return new Decimal(1)               // Factor in any bonuses multiplying gain here.
     },
@@ -272,5 +294,45 @@ addLayer("s", {
     layerShown() { 
      return player[this.layer].unlocked;
     },            // Returns a bool for if this layer's node should be visible in the tree.
+
+})
+
+addLayer("c", {
+    name: "????",
+    symbol: "Нос",
+    resource: "сопли",
+    startData() {
+    return {
+        unlocked: false,
+        points: new Decimal(0),
+        upgrades: [],
+    };
+},
+
+    color: "#ff9100",                       // The color for this layer, which affects many elements.            // The name of this layer's main prestige resource.
+    row: 0,                                 // The row this layer is on (0 is the first row).
+
+    baseResource: "сопли",                 // The name of the resource your prestige gain is based on.
+    baseAmount() { return player.c.points },  // A function to return the current amount of baseResource.
+
+    requires: new Decimal(10),
+                                            // Also the amount required to unlock the layer.
+
+    type: "none",                         // Determines the formula used for calculating prestige currency.                         // "normal" prestige gain is (currency^exponent).
+
+    update(diff) {
+     player.c.points = player.c.points.add(
+     new Decimal(0.03).times(diff) );
+},
+
+    gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
+    return new Decimal(1);
+},
+
+    gainExp() {                             // Returns your exponent to your gain of the prestige resource.
+        return new Decimal(1)
+    },
+
+    layerShown() { return player[this.layer].unlocked; }            // Returns a bool for if this layer's node should be visible in the tree.
 
 })
