@@ -107,6 +107,7 @@ addLayer("b", {
     color: "#ce0303",
     resource: "звоночек",
     baseResource: "сигнал",
+    branches: ["p", "c"],
     baseAmount() { 
         return player.p.points 
     },
@@ -200,6 +201,7 @@ addLayer("s", {
     name: "???",
     symbol: "!!!",
     resource: "симптомы",
+    branches: ["b"],
     startData() {
     return {
         unlocked: false,
