@@ -17,10 +17,12 @@ addLayer("p", {
     baseAmount() { return player.points },  // A function to return the current amount of baseResource.
 
     requires() {
-        let lol = 0
+        let lol = new Decimal(0)
         if (hasUpgrade("s", 12))
             if (hasUpgrade("p", 12))
-                lol = 2
+                lol = lol.add(2)
+         if (hasMilestone("s", 1))
+            lol = lol.add(1)
         return new Decimal(10).sub(lol);
          },           
                                             // Also the amount required to unlock the layer.
@@ -124,10 +126,14 @@ addLayer("b", {
             : 0
     );
 
+    let z = new Decimal(0)
+    if (hasMilestone("s", 1))
+        z = z.add(1)
+
     if (hasUpgrade("s", 12) && !hasUpgrade("p", 12))
         return new Decimal("1.89e308");
 
-    return x.add(y.max(1).log(2).floor());
+    return x.add(y.max(1).log(2).floor()).sub(z);
 },
     type: "normal",
     exponent: 0.5,
@@ -180,13 +186,29 @@ addLayer("b", {
 }
 },
 
+upgrades: {
+    11: {
+        title: "кашлянуть",
+        description: "после кашля +1 к звоночку! Никаких НО!!!! ",
+        cost: new Decimal(5),
+        unlocked() {
+        return hasUpgrade("s", 14);
+       },
+    },
+},
+
     startData() { return {
         unlocked: false,
         points: new Decimal(0),
     }},
 
-    gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
-        return new Decimal(1)               // Factor in any bonuses multiplying gain here.
+    gainMult() {  
+        let lev = new Decimal(1);
+
+        if (hasUpgrade("b", 11))
+            lev = lev.add(1);
+
+        return lev;             // Factor in any bonuses multiplying gain here.
     },
     gainExp() {                             // Returns your exponent to your gain of the prestige resource.
         return new Decimal(1)
@@ -216,7 +238,12 @@ addLayer("s", {
     baseResource: "звоночек",                 // The name of the resource your prestige gain is based on.
     baseAmount() { return player.b.points },  // A function to return the current amount of baseResource.
 
-    requires: new Decimal(11),              // The amount of the base needed to  gain 1 of the prestige currency.
+    requires() {
+        let x = new Decimal(0)
+        if (hasMilestone([this.layer], 1))
+            x = x.add(1)
+        return new Decimal(11).sub(x)
+    },
                                             // Also the amount required to unlock the layer.
 
     type: "normal",                         // Determines the formula used for calculating prestige currency.
@@ -231,7 +258,17 @@ addLayer("s", {
     done() {
         return player.s.total.gte(1)
     }
+    },
+
+    1: {
+        requirementDescription: "Всего 4 симптома (облегчение проникновения)",
+        effectDescription() {
+            return "Из за симптовом все базовые цены (на этом этапе развития) уменьшились на 1! И никаких НО?"
+    },
+    done() {
+        return player.s.total.gte(4)
     }
+    },
 },
 
     upgrades: {
@@ -284,6 +321,22 @@ addLayer("s", {
             player.c.unlocked = true
         },
     },
+
+14: {
+        title() {
+            if (hasUpgrade("s", 14))
+                return "кашель"
+            else 
+                return "??????"
+        },
+        description() {
+            if (hasUpgrade("s", 14))
+                return "Ладно("
+            else
+                return "ЭТУ КНОПКУ НЕ НАЖИМАТЬ!"
+        },
+        cost: new Decimal(1),
+    },
 },
 
     gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
@@ -301,7 +354,7 @@ addLayer("s", {
 
 addLayer("c", {
     name: "????",
-    symbol: "Нос",
+    symbol: "?",
     resource: "сопли",
     startData() {
     return {
