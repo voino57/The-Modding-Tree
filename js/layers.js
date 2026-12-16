@@ -130,7 +130,7 @@ addLayer("b", {
     if (hasMilestone("s", 1))
         z = z.add(1)
 
-    if (hasUpgrade("s", 12) && !hasUpgrade("p", 12))
+    if (hasUpgrade("s", 12) && !hasUpgrade("p", 12) || hasUpgrade("s", 21) && !hasMilestone("c", 0)) 
         return new Decimal("1.89e308");
 
     return x.add(y.max(1).log(2).floor()).sub(z);
@@ -223,7 +223,7 @@ addLayer("s", {
     name: "???",
     symbol: "!!!",
     resource: "симптомы",
-    branches: ["b"],
+    branches: ["b", "k"],
     startData() {
     return {
         unlocked: false,
@@ -242,6 +242,8 @@ addLayer("s", {
         let x = new Decimal(0)
         if (hasMilestone([this.layer], 1))
             x = x.add(1)
+        if (hasUpgrade("s", 22) && !hasUpgrade("k", 21))
+            return new Decimal ("1.67e308")
         return new Decimal(11).sub(x)
     },
                                             // Also the amount required to unlock the layer.
@@ -337,6 +339,46 @@ addLayer("s", {
         },
         cost: new Decimal(1),
     },
+21: {
+        title() {
+            if (hasUpgrade("s", 21))
+                return "Он"
+            else 
+                return "??"
+        },
+        description() {
+            if (hasUpgrade("s", 21))
+                return "Теперь сопли тоже требуют! 8 соплей чтобы пройти дальше, иначе никак"
+            else
+                return "Так как все симптомы лёгкого типа приобретены, то вместо вопроса будут небольшие загадки: Этот даёт больше прав соплей"
+        },
+        cost: new Decimal(1),
+        unlocked() {
+    return [11, 12, 13, 14].every(id =>
+        hasUpgrade(this.layer, id)
+    );
+},
+    },
+22: {
+        title() {
+            if (hasUpgrade("s", 22))
+                return "Показывал"
+            else 
+                return "?????????"
+        },
+        description() {
+            if (hasUpgrade("s", 22))
+                return "Конечно же новый КОНТЕНТ! Добавляет новый суб-слой, без которого не узнаешь новые симптомы!"
+            else
+                return "Загадка: то, что хотят многие но не хотят здесь"
+        },
+        cost: new Decimal(1),
+        unlocked() {
+    return [11, 12, 13, 14].every(id =>
+        hasUpgrade(this.layer, id)
+    );
+},
+    },
 },
 
     gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
@@ -375,9 +417,46 @@ addLayer("c", {
 
     type: "none",                         // Determines the formula used for calculating prestige currency.                         // "normal" prestige gain is (currency^exponent).
 
+
+    effectDescription() {
+    let v = new Decimal(1);
+
+    if (hasUpgrade("k", 11))
+        v = v.add(1);
+    if (hasUpgrade("k", 12))
+         v = v.times(new Decimal(1.1).pow(player.b.points));
+    if (hasUpgrade("k", 13))
+         v = v.times(new Decimal(0.975).pow(player.p.points));
+    return "s: " +
+        format(new Decimal(0.03).times(v)) +
+        " соплей";
+},
+
     update(diff) {
+        let v = new Decimal(1)
+        if (hasUpgrade("k", 11))
+         v = v.add(1)
+        if (hasUpgrade("k", 12))
+         v = v.times(new Decimal(1.1).pow(player.b.points)); 
+        if (hasUpgrade("k", 13))
+         v = v.times(new Decimal(0.975).pow(player.p.points));
      player.c.points = player.c.points.add(
-     new Decimal(0.03).times(diff) );
+     new Decimal(0.03).times(v).times(diff) );
+},
+
+milestones: {
+    0: {
+        requirementDescription: "8 соплей (V2 рвота: без рвот)",
+        effectDescription() {
+            return "Тут даже нечего говорить"
+    },
+    done() {
+        return hasUpgrade("s", 21) && player.c.points.gte(8)
+    },
+    unlocked() {
+        return hasUpgrade("s", 21)
+    }
+}
 },
 
     gainMult() {                            // Returns your multiplier to your gain of the prestige resource.
@@ -389,5 +468,110 @@ addLayer("c", {
     },
 
     layerShown() { return player[this.layer].unlocked; }            // Returns a bool for if this layer's node should be visible in the tree.
+
+})
+addLayer("k", {
+    name: "????",
+    symbol: "??",
+    resource: "дыхание",
+    branches: ["c"],
+    startData() {
+    return {
+        unlocked: true,
+        points: new Decimal(0),
+        upgrades: [],
+    };
+},
+
+    color: "#d87a00",                       // The color for this layer, which affects many elements.            // The name of this layer's main prestige resource.
+    row: 1,                                 // The row this layer is on (0 is the first row).
+
+    baseResource: "сопли",                 // The name of the resource your prestige gain is based on.
+    baseAmount() { return player.c.points },  // A function to return the current amount of baseResource.
+
+    requires: new Decimal(10),
+                                            // Also the amount required to unlock the layer.
+
+    type: "normal",                      
+    exponent: 0.1,                         
+
+    upgrades: {
+    11: {
+        title: "Быстрые сопли!",
+        description: "Умножает соплей в 2 раза",
+        cost() {
+            let x = ["11", "12", "13", "14"].filter(id =>
+             hasUpgrade("k", id)
+            ).length;
+            return new Decimal(1).times(new Decimal(2).pow(x));
+        }
+    },
+    12: {
+        title: "Звоночки из соплей",
+        description: "Сопли умножаются в зависимости от звоночек",
+        cost() {
+            let x = ["11", "12", "13", "14"].filter(id =>
+             hasUpgrade("k", id)
+            ).length;
+            return new Decimal(1).times(new Decimal(2).pow(x));
+        },
+        effectDisplay() {
+            let v = new Decimal(1)
+            return format(v.times(new Decimal(1.1).pow(player.b.points))) + "x";
+        },
+    },
+    13: {
+        title: "Сигнал в соплях",
+        description: "Сопли умножаются (но уже в негативную сторону) в зависимости от сигналов",
+        cost() {
+            let x = ["11", "12", "13", "14"].filter(id =>
+             hasUpgrade("k", id)
+            ).length;
+            return new Decimal(1).times(new Decimal(2).pow(x));
+        },
+        effectDisplay() {
+            let v = new Decimal(1)
+            return format(v.times(new Decimal(0.975).pow(player.p.points))) + "x";
+        },
+    },
+    14: {
+        title: "Больше дыханий",
+        description: "+1 к дыханию",
+        cost() {
+            let x = ["11", "12", "13", "14"].filter(id =>
+             hasUpgrade("k", id)
+            ).length;
+            return new Decimal(1).times(new Decimal(2).pow(x));
+        }
+    },
+    21: {
+        title: "Доп. посещения к врачу",
+        description: "И наконец-то открывает симптомы...",
+        cost() {
+            let x = ["11", "12", "13", "14"].filter(id =>
+             hasUpgrade("k", id)
+            ).length;
+            return new Decimal(1).times(new Decimal(2).pow(x));
+        },
+   unlocked() {
+    return [11, 12, 13, 14].every(id =>
+        hasUpgrade(this.layer, id)
+    );
+},
+    },  
+},
+
+    gainMult() { 
+    let n = new Decimal(0)
+    if (hasUpgrade("k", 14))
+        n = n.add(1)
+    return new Decimal(1).add(n)
+},
+
+    gainExp() {                             // Returns your exponent to your gain of the prestige resource.
+        return new Decimal(1)
+    },
+
+    layerShown() { return hasUpgrade("s", 22) }            // Returns a bool for if this layer's node should be visible in the tree.
 
 })
